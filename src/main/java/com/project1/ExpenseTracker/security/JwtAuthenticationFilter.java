@@ -43,7 +43,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (path.startsWith("/swagger-ui")
                 || path.startsWith("/v3/api-docs")
-                || path.startsWith("/actuator")) {
+                || path.startsWith("/auth/")) {
 
             filterChain.doFilter(request, response);
             return;
@@ -65,7 +65,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         logger.debug("JWT extracted.");
 
-        String username = jwtService.extractUsername(jwt);
+        String username;
+        try {
+            username = jwtService.extractUsername(jwt);
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException invalidToken) {
+            response.sendError(401);
+            return;
+        }
 
         logger.debug("Token belongs to user: {}", username);
 

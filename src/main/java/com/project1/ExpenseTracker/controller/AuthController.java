@@ -20,7 +20,9 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController(AuthService authService) {
+    private final com.project1.ExpenseTracker.service.SessionService sessions;
+    public AuthController(AuthService authService, com.project1.ExpenseTracker.service.SessionService sessions) {
+        this.sessions = sessions;
         this.authService = authService;
     }
 
@@ -43,5 +45,17 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request) {
 
         return authService.login(request);
+    }
+
+    public record RefreshRequest(@jakarta.validation.constraints.NotBlank String refreshToken) {}
+
+    @PostMapping("/refresh")
+    public LoginResponse refresh(@Valid @RequestBody RefreshRequest request) {
+        return sessions.rotate(request.refreshToken());
+    }
+
+    @PostMapping("/logout")
+    public void logout(@Valid @RequestBody RefreshRequest request) {
+        sessions.revoke(request.refreshToken());
     }
 }

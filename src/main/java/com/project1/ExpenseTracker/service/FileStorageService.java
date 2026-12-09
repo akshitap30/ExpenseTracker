@@ -173,8 +173,9 @@ public class FileStorageService {
 
     public Path loadFile(String filePath) {
 
-        Path file = Paths.get(filePath)
-                .toAbsolutePath()
+        Path file = (filePath.startsWith("uploads/")
+                ? uploadPath.resolve(filePath.substring("uploads/".length()))
+                : Paths.get(filePath).toAbsolutePath())
                 .normalize();
 
         // Security check against path traversal

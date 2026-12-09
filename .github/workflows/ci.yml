@@ -10,6 +10,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    env:
+      RUN_POSTGRES_TESTS: 'true'
+      DB_URL: jdbc:postgresql://localhost:5432/expense_tracker_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ci-test-secret-key-at-least-32-bytes-long
+      MAIL_USERNAME: test
+      MAIL_PASSWORD: test
+      UPLOAD_DIR: /tmp/uploads
     services:
       postgres:
         image: postgres:16
@@ -49,15 +58,22 @@ jobs:
       - name: Make Maven wrapper executable
         run: chmod +x mvnw
 
-      - name: Run tests
-        env:
-          DB_URL: jdbc:postgresql://localhost:5432/expense_tracker_test
-          DB_USERNAME: postgres
-          DB_PASSWORD: postgres
-          JWT_SECRET: ci-test-secret-key-at-least-32-bytes-long
-          MAIL_USERNAME: test
-          MAIL_PASSWORD: test
-          UPLOAD_DIR: /tmp/uploads
-          REDIS_HOST: localhost
-          REDIS_PORT: 6379
-        run: ./mvnw test
+      - name: Verify backend, coverage and PostgreSQL integration
+        run: ./mvnw verify
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - uses: grafana/setup-k6-action@v1
+      - name: Measure API latency and cache hit rate
+        run: bash perf/run.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verification
+          path: |
+            target/performance.json
+            target/site/jacoco/
+            target/surefire-reports/*.txt

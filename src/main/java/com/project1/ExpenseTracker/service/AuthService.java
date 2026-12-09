@@ -26,7 +26,7 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
 
-    private final JwtService jwtService;
+    private final SessionService sessions;
 
     private final EmailService emailService;
 
@@ -34,13 +34,13 @@ public class AuthService {
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
-            JwtService jwtService,
+            SessionService sessions,
             EmailService emailService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
-        this.jwtService = jwtService;
+        this.sessions = sessions;
         this.emailService = emailService;
     }
 
@@ -126,16 +126,7 @@ public class AuthService {
                 request.getUsername()
         );
 
-        String token =
-                jwtService.generateToken(
-                        request.getUsername()
-                );
-
-        logger.info(
-                "JWT generated successfully for: {}",
-                request.getUsername()
-        );
-
-        return new LoginResponse(token);
+        User user = userRepository.findByUsername(request.getUsername()).orElseThrow();
+        return sessions.issue(user, java.time.Instant.now().plus(java.time.Duration.ofDays(7)));
     }
 }

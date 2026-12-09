@@ -14,10 +14,36 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+export const REFRESH_KEY = 'expense-tracker.refresh'
+const sessions = axios.create({ baseURL: api.defaults.baseURL, timeout: 20000 })
+let refreshing: Promise<void> | undefined
+export function revokeSession() {
+  const raw = sessionStorage.getItem(REFRESH_KEY)
+  sessionStorage.removeItem(REFRESH_KEY)
+  if (raw) void sessions.post('/auth/logout', { refreshToken: raw }).catch(() => {})
+}
+async function rotate(raw: string) {
+  const { data } = await sessions.post('/auth/refresh', { refreshToken: raw })
+  if (sessionStorage.getItem(REFRESH_KEY) !== raw) throw new Error('Session changed')
+  sessionStorage.setItem(TOKEN_KEY, data.token)
+  sessionStorage.setItem(REFRESH_KEY, data.refreshToken)
+}
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && sessionStorage.getItem(TOKEN_KEY)) {
+  async (error) => {
+    if (error.response?.status === 401 && !error.config?.url?.startsWith('/auth/') && sessionStorage.getItem(TOKEN_KEY)) {
+      const raw = sessionStorage.getItem(REFRESH_KEY)
+      if (raw && !error.config.retried) {
+        error.config.retried = true
+        try {
+          refreshing ??= rotate(raw).finally(() => { refreshing = undefined })
+          await refreshing
+          return api.request(error.config)
+        } catch {
+          if (sessionStorage.getItem(REFRESH_KEY) !== raw) return Promise.reject(error)
+        }
+      }
+      sessionStorage.removeItem(REFRESH_KEY)
       sessionStorage.removeItem(TOKEN_KEY)
       window.dispatchEvent(new Event('session-expired'))
     }

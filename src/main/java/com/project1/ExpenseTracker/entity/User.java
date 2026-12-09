@@ -17,6 +17,8 @@ public class User {
     private String email;
 
     private String password;
+    private String role = "USER";
+    public String getRole() { return "ADMIN".equals(role) ? "ADMIN" : "USER"; }
 
     @OneToMany(mappedBy = "user")
     private List<Expense> expenses;

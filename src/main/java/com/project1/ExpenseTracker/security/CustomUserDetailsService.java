@@ -37,7 +37,7 @@ public class CustomUserDetailsService
 
                 .password(user.getPassword())
 
-                .authorities("USER")
+                .roles(user.getRole())
 
                 .build();
     }

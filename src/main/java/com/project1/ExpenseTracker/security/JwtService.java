@@ -19,7 +19,7 @@ public class JwtService {
     private String secretKey;
 
     private static final long JWT_EXPIRATION =
-            1000 * 60 * 60 * 24;
+            1000 * 60 * 15;
 
     private Key getSigningKey() {
 
