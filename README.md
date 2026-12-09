@@ -1,329 +1,91 @@
-[![Java CI](https://github.com/akshitap30/ExpenseTracker/actions/workflows/ci.yml/badge.svg)](https://github.com/akshitap30/ExpenseTracker/actions/workflows/ci.yml)
-
 # ExpenseTracker
 
-A RESTful expense management API built with Spring Boot, Spring Security, and JWT authentication.
+**A personal expense ledger with receipts, category analytics, and a monthly spending review.**
 
-Users can register, log in, and securely manage their personal expenses — including creating, updating, searching, filtering, paginating, and attaching receipts — with full data isolation between users.
+[![Java CI](https://github.com/akshitap30/ExpenseTracker/actions/workflows/ci.yml/badge.svg)](https://github.com/akshitap30/ExpenseTracker/actions/workflows/ci.yml) · [Quick start](#quick-start) · [Architecture](docs/ARCHITECTURE.md) · [Technology licenses](docs/TECHNOLOGY-LICENSES.md)
 
-## Features
+![Illustrated ledger showing groceries, a train fare, and a notebook recorded under three categories](docs/media/ledger.gif)
 
-- User registration and login with BCrypt password hashing
-- Stateless JWT-based authentication
-- Per-user data isolation — expense operations are scoped to the authenticated user
-- Full CRUD for expense records
-- Title-based expense search
-- Category-based filtering
-- Paginated expense retrieval
-- Receipt upload with file type and size validation (PDF, JPG, PNG — max 10 MB)
-- Receipt download
-- Centralized exception handling with consistent error responses
-- Request validation using Jakarta Bean Validation
-- Interactive API documentation via Swagger/OpenAPI
-- Docker and Docker Compose support
-- Unit and integration tests with CI via GitHub Actions
+## From transaction to monthly review
 
-## Tech Stack
+| In the workspace | What you can do |
+| --- | --- |
+| **Transactions** | Record an amount, date, title, and category. Search, edit, or remove entries in your own ledger. |
+| **Receipts** | Attach a PDF, JPEG, or PNG to an expense and download it later. Maximum file size is 10 MB. |
+| **Analytics** | Compare category totals and see which purchases account for the largest share. |
+| **AI review** | Choose a month for spending insights based on aggregate figures. Recorded totals remain available when the AI provider is offline. |
 
-| Technology         | Purpose                           |
-|--------------------|-----------------------------------|
-| Java 21            | Core language                     |
-| Spring Boot 3      | REST API framework                |
-| Spring Security    | Authentication and authorization  |
-| JWT (jjwt 0.11.5)  | Stateless token authentication    |
-| Spring Data JPA    | Data access layer                 |
-| Hibernate          | ORM                               |
-| PostgreSQL 16      | Relational database               |
-| H2 (test scope)    | In-memory DB for integration tests|
-| Maven              | Build and dependency management   |
-| Docker             | Containerization                  |
-| Swagger / OpenAPI  | Interactive API documentation     |
-| JUnit 5 / Mockito  | Unit and integration testing      |
-| GitHub Actions     | CI pipeline                       |
-| Spring Mail        | Welcome email on registration     |
-| Spring Actuator    | Health endpoint                   |
+![Illustrated monthly review showing Food at 720 rupees, Travel at 180, and Shopping at 300](docs/media/review.gif)
 
-## Architecture
+*Both illustrations use the same fictional purchases.*
 
-The application follows a standard layered architecture:
+## Quick start
 
-```
-Client
-  │
-  ▼
-JWT Authentication Filter
-  │  (validates Bearer token, populates SecurityContext)
-  ▼
-Spring Security
-  │
-  ▼
-REST Controllers  (/auth, /expenses)
-  │
-  ▼
-Service Layer
-  │
-  ▼
-Repository Layer  (Spring Data JPA)
-  │
-  ▼
-PostgreSQL Database
-```
+Use JDK 21, Node.js 22.12 or later, and PostgreSQL. Start in the repository root. For the local database, create a database named `expense_tracker` and give the configured user access. Redis on port 6379 enables summary caching.
 
-## Project Structure
+**1. Configure the backend.** Create a local `.env` file in the repository root. Replace the example credentials and generate a random JWT secret of at least 32 bytes. For Compose, the application and PostgreSQL credentials must match.
 
-```
-src/
-├── main/
-│   ├── java/com/project1/ExpenseTracker/
-│   │   ├── config/          # SecurityConfig, OpenApiConfig
-│   │   ├── controller/      # AuthController, ExpenseController
-│   │   ├── dto/             # Request and response DTOs
-│   │   ├── entity/          # User, Expense JPA entities
-│   │   ├── exception/       # GlobalExceptionHandler, custom exceptions
-│   │   ├── repository/      # UserRepository, ExpenseRepository
-│   │   ├── security/        # JwtService, JwtAuthenticationFilter, CustomUserDetailsService
-│   │   └── service/         # AuthService, ExpenseService, EmailService, FileStorageService
-│   └── resources/
-│       └── application.properties
-└── test/
-    ├── java/com/project1/ExpenseTracker/
-    │   ├── ExpenseServiceTest.java         # Unit tests (Mockito)
-    │   └── ExpenseTrackerApplicationTests.java  # Spring context integration test
-    └── resources/
-        └── application.properties         # H2 in-memory config for tests
-```
-
-## API Endpoints
-
-### Authentication
-
-| Method | Endpoint         | Description                          |
-|--------|------------------|--------------------------------------|
-| POST   | `/auth/register` | Register a new user                  |
-| POST   | `/auth/login`    | Authenticate and receive a JWT token |
-
-### Expenses (require `Authorization: Bearer <token>`)
-
-| Method | Endpoint                              | Description                              |
-|--------|---------------------------------------|------------------------------------------|
-| POST   | `/expenses`                           | Create a new expense                     |
-| GET    | `/expenses`                           | Get all expenses for the logged-in user  |
-| GET    | `/expenses/{id}`                      | Get a single expense by ID               |
-| PUT    | `/expenses/{id}`                      | Update an expense                        |
-| DELETE | `/expenses/{id}`                      | Delete an expense                        |
-| GET    | `/expenses/search?title=Food`         | Search expenses by title                 |
-| GET    | `/expenses/category?category=Food`    | Filter expenses by category              |
-| GET    | `/expenses/page?page=0&size=10`       | Get paginated expenses                   |
-| POST   | `/expenses/{id}/receipt`              | Upload a receipt for an expense          |
-| GET    | `/expenses/{id}/receipt`              | Download a receipt                       |
-
-## Authentication
-
-The API uses stateless JWT Bearer authentication.
-
-1. **Register** — `POST /auth/register`
-2. **Login** — `POST /auth/login` → receive a JWT token
-3. **Use the token** — include it on all expense requests:
-
-```
-Authorization: Bearer <JWT_TOKEN>
-```
-
-Tokens expire after 24 hours. Each expense endpoint is scoped to the authenticated user.
-
-## Validation & Error Handling
-
-Requests are validated using Jakarta Bean Validation:
-
-- Expense title, category, date — required
-- Amount — required, must be positive
-
-Invalid requests return `400 Bad Request`.
-
-All errors follow a consistent JSON format:
-
-```json
-{
-  "timestamp": "2026-09-12T10:00:00",
-  "status": 404,
-  "error": "Not Found",
-  "message": "Expense not found with id: 42",
-  "path": "/expenses/42"
-}
-```
-
-## Receipt / File Handling
-
-Receipts can be attached to individual expenses.
-
-| Property          | Value                  |
-|-------------------|------------------------|
-| Supported formats | PDF, JPG, JPEG, PNG    |
-| Maximum size      | 10 MB                  |
-| Storage           | Local filesystem       |
-
-Files are assigned unique names and validated for type and size before storage. File paths are normalized to prevent path traversal.
-
-## API Documentation
-
-Once the application is running, interactive Swagger documentation is available at:
-
-```
-http://localhost:8080/swagger-ui/index.html
-```
-
-## Screenshots
-
-API documentation screenshots are in [`docs/screenshots/`](docs/screenshots/).
-
-> To add screenshots: start the application, open the Swagger UI, and save screenshots to `docs/screenshots/`.
-
-## Getting Started
-
-### Prerequisites
-
-- Java 21 (JDK)
-- Maven (or use the included `mvnw` / `mvnw.cmd` wrapper)
-- PostgreSQL 16
-- Docker (optional, for containerized setup)
-
-### Clone
-
-```bash
-git clone https://github.com/akshitap30/ExpenseTracker.git
-cd ExpenseTracker
-```
-
-### Configure environment
-
-Create a `.env` file in the project root (this file is not committed):
-
-```env
-# PostgreSQL
+```dotenv
 POSTGRES_DB=expense_tracker
 POSTGRES_USER=postgres
-POSTGRES_PASSWORD=your_password
-
-# Application datasource
+POSTGRES_PASSWORD=replace-with-your-database-password
 DB_URL=jdbc:postgresql://localhost:5432/expense_tracker
 DB_USERNAME=postgres
-DB_PASSWORD=your_password
-
-# JWT
-JWT_SECRET=your-secret-key-at-least-32-characters-long
-
-# Email (Mailtrap or similar)
-MAIL_USERNAME=your_mail_username
-MAIL_PASSWORD=your_mail_password
-
-# File uploads
+DB_PASSWORD=replace-with-your-database-password
+JWT_SECRET=replace-with-a-random-secret-of-at-least-32-bytes
+MAIL_USERNAME=
+MAIL_PASSWORD=
 UPLOAD_DIR=uploads
+
+# Optional monthly insights via Google's compatible API
+AI_PROVIDER=gemini
+AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+AI_MODEL=gemini-3.1-flash-lite
+AI_API_KEY=
 ```
 
-### Create the PostgreSQL database
+For welcome emails, supply Mailtrap credentials that permit delivery to your recipients. For Gemini, place the key in the backend environment and restart Spring Boot after changing it.
 
-```sql
-CREATE DATABASE expense_tracker;
-```
-
-### Run with Maven
-
-Windows:
+**2. Start the API** in PowerShell. On macOS or Linux use `./mvnw spring-boot:run`.
 
 ```powershell
-$env:DB_URL="jdbc:postgresql://localhost:5432/expense_tracker"
-$env:DB_USERNAME="postgres"
-$env:DB_PASSWORD="your_password"
-$env:JWT_SECRET="your-secret-key-at-least-32-characters-long"
-$env:MAIL_USERNAME="your_mail_username"
-$env:MAIL_PASSWORD="your_mail_password"
-$env:UPLOAD_DIR="uploads"
 .\mvnw.cmd spring-boot:run
 ```
 
-Linux/macOS:
+**3. Start the web app** in a second terminal.
 
-```bash
-export DB_URL=jdbc:postgresql://localhost:5432/expense_tracker
-export DB_USERNAME=postgres
-export DB_PASSWORD=your_password
-export JWT_SECRET=your-secret-key-at-least-32-characters-long
-export MAIL_USERNAME=your_mail_username
-export MAIL_PASSWORD=your_mail_password
-export UPLOAD_DIR=uploads
-./mvnw spring-boot:run
+```sh
+cd frontend
+npm ci
+npm run dev
 ```
 
-Application starts on `http://localhost:8080`.
+Open the [web app](http://localhost:5173), create an account, then sign in. Vite forwards API requests to Spring Boot on port 8080. Explore the routes in [Swagger UI](http://localhost:8080/swagger-ui/index.html).
 
-### Run with Docker Compose
+<details>
+<summary><strong>Run the backend with Docker Compose</strong></summary>
 
-```bash
+The Dockerfile copies the packaged JAR. Build it first, then start the API, PostgreSQL, and Redis together. Keep ports 5432, 6379, and 8080 available for Compose. Start the frontend separately as above.
+
+```powershell
+.\mvnw.cmd package
 docker compose up --build
 ```
 
-This starts both PostgreSQL and the application together. Environment variables are read from `.env`.
+</details>
 
-## Testing
+## Inside the project
 
-Tests use H2 in-memory database — no PostgreSQL instance required.
+The React and TypeScript frontend calls a Spring Boot API. Spring Security authenticates requests with JWTs. PostgreSQL stores the ledger, Redis caches summaries, and receipt files live under the configured upload directory. The monthly review sends aggregate expense figures to the configured AI provider.
 
-Windows:
+| Resource | Entry point |
+| --- | --- |
+| Frontend routes, configuration, and API mappings | [Frontend guide](frontend/README.md) |
+| Backend structure and data flow | [Architecture notes](docs/ARCHITECTURE.md) |
+| Monthly review API | `GET /api/ai/monthly-summary?month=YYYY-MM` with a bearer token |
+| Backend tests | `.\mvnw.cmd test` on Windows or `./mvnw test` on macOS/Linux |
+| Frontend production build | `npm run build` from the frontend directory |
 
-```powershell
-.\mvnw.cmd test
-```
+## Licenses and credits
 
-Linux/macOS:
-
-```bash
-./mvnw test
-```
-
-Expected output:
-
-```
-Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
-BUILD SUCCESS
-```
-
-Tests are also run automatically on every push and pull request via GitHub Actions.
-
-## CI
-
-This project uses GitHub Actions for continuous integration.
-
-The CI pipeline:
-
-1. Checks out the repository
-2. Sets up Java 21 (Eclipse Temurin)
-3. Starts a PostgreSQL 16 service container
-4. Runs the full Maven test suite
-
-[![Java CI](https://github.com/akshitap30/ExpenseTracker/actions/workflows/ci.yml/badge.svg)](https://github.com/akshitap30/ExpenseTracker/actions/workflows/ci.yml)
-
-## Security
-
-- Passwords are hashed with BCrypt and never stored in plain text
-- JWT secrets and database credentials are provided through environment variables and are not committed to version control
-- All expense endpoints require a valid JWT and return only the authenticated user's data
-- Uploaded files are validated for type and size
-- File paths are normalized to mitigate path traversal risks
-
-## Roadmap
-
-- Monthly spending reports and analytics
-- Advanced date-range filtering and sorting
-- Refresh token support
-- Role-based authorization
-- Cloud-based receipt storage (e.g., S3)
-- Budget management and alerts
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
-
-## Author
-
-**Akshita Pardeshi**  
-[GitHub](https://github.com/akshitap30)
+ExpenseTracker is © 2026 Akshita Pardeshi and released under the [MIT License](LICENSE). The [technology license inventory](docs/TECHNOLOGY-LICENSES.md) covers the Java and npm dependencies, database, cache, development tools, CI actions, and optional hosted services.

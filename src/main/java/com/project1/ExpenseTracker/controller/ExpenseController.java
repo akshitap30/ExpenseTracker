@@ -2,6 +2,7 @@ package com.project1.ExpenseTracker.controller;
 
 import com.project1.ExpenseTracker.dto.ExpenseRequest;
 import com.project1.ExpenseTracker.dto.ExpenseResponse;
+import com.project1.ExpenseTracker.dto.ExpenseSummaryResponse;
 import com.project1.ExpenseTracker.service.ExpenseService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,10 +32,7 @@ public class ExpenseController {
 
     private final ExpenseService expenseService;
 
-
-    public ExpenseController(
-            ExpenseService expenseService) {
-
+    public ExpenseController(ExpenseService expenseService) {
         this.expenseService = expenseService;
     }
 
@@ -50,7 +48,6 @@ public class ExpenseController {
     @PostMapping
     public ExpenseResponse addExpense(
             @Valid @RequestBody ExpenseRequest request) {
-
         return expenseService.addExpense(request);
     }
 
@@ -65,7 +62,6 @@ public class ExpenseController {
     )
     @GetMapping
     public List<ExpenseResponse> getAllExpenses() {
-
         return expenseService.getAllExpenses();
     }
 
@@ -80,13 +76,8 @@ public class ExpenseController {
     )
     @GetMapping("/{id}")
     public ExpenseResponse getExpenseById(
-
-            @Parameter(
-                    description = "ID of the expense",
-                    example = "1"
-            )
+            @Parameter(description = "ID of the expense", example = "1")
             @PathVariable Long id) {
-
         return expenseService.getExpenseById(id);
     }
 
@@ -101,19 +92,10 @@ public class ExpenseController {
     )
     @PutMapping("/{id}")
     public ExpenseResponse updateExpense(
-
-            @Parameter(
-                    description = "ID of the expense to update",
-                    example = "1"
-            )
+            @Parameter(description = "ID of the expense to update", example = "1")
             @PathVariable Long id,
-
             @Valid @RequestBody ExpenseRequest request) {
-
-        return expenseService.updateExpense(
-                id,
-                request
-        );
+        return expenseService.updateExpense(id, request);
     }
 
 
@@ -127,15 +109,9 @@ public class ExpenseController {
     )
     @DeleteMapping("/{id}")
     public String deleteExpense(
-
-            @Parameter(
-                    description = "ID of the expense to delete",
-                    example = "1"
-            )
+            @Parameter(description = "ID of the expense to delete", example = "1")
             @PathVariable Long id) {
-
         expenseService.deleteExpense(id);
-
         return "Expense deleted successfully";
     }
 
@@ -150,13 +126,8 @@ public class ExpenseController {
     )
     @GetMapping("/search")
     public List<ExpenseResponse> searchExpenses(
-
-            @Parameter(
-                    description = "Title or part of the title to search for",
-                    example = "Food"
-            )
+            @Parameter(description = "Title or part of the title to search for", example = "Food")
             @RequestParam String title) {
-
         return expenseService.searchExpenses(title);
     }
 
@@ -171,13 +142,8 @@ public class ExpenseController {
     )
     @GetMapping("/category")
     public List<ExpenseResponse> getExpensesByCategory(
-
-            @Parameter(
-                    description = "Expense category",
-                    example = "Food"
-            )
+            @Parameter(description = "Expense category", example = "Food")
             @RequestParam String category) {
-
         return expenseService.getExpensesByCategory(category);
     }
 
@@ -192,25 +158,11 @@ public class ExpenseController {
     )
     @GetMapping("/page")
     public Page<ExpenseResponse> getExpenses(
-
-            @Parameter(
-                    description = "Page number starting from 0",
-                    example = "0"
-            )
-            @RequestParam(defaultValue = "0")
-            int page,
-
-            @Parameter(
-                    description = "Number of expenses per page",
-                    example = "10"
-            )
-            @RequestParam(defaultValue = "10")
-            int size) {
-
-        return expenseService.getExpenses(
-                page,
-                size
-        );
+            @Parameter(description = "Page number starting from 0", example = "0")
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Number of expenses per page", example = "10")
+            @RequestParam(defaultValue = "10") int size) {
+        return expenseService.getExpenses(page, size);
     }
 
 
@@ -224,22 +176,11 @@ public class ExpenseController {
     )
     @PostMapping("/{id}/receipt")
     public ExpenseResponse uploadReceipt(
-
-            @Parameter(
-                    description = "ID of the expense",
-                    example = "1"
-            )
+            @Parameter(description = "ID of the expense", example = "1")
             @PathVariable Long id,
-
-            @Parameter(
-                    description = "Receipt file. Allowed formats: PDF, JPG, JPEG and PNG. Maximum size: 10 MB."
-            )
+            @Parameter(description = "Receipt file. Allowed formats: PDF, JPG, JPEG and PNG. Maximum size: 10 MB.")
             @RequestPart("file") MultipartFile file) {
-
-        return expenseService.uploadReceipt(
-                id,
-                file
-        );
+        return expenseService.uploadReceipt(id, file);
     }
 
 
@@ -253,13 +194,25 @@ public class ExpenseController {
     )
     @GetMapping("/{id}/receipt")
     public ResponseEntity<Resource> downloadReceipt(
-
-            @Parameter(
-                    description = "ID of the expense",
-                    example = "1"
-            )
+            @Parameter(description = "ID of the expense", example = "1")
             @PathVariable Long id) {
-
         return expenseService.downloadReceipt(id);
+    }
+
+
+    // =====================================================
+    // EXPENSE SUMMARY (cache-aside via Redis)
+    // =====================================================
+
+    @Operation(
+            summary = "Get Expense Summary",
+            description = "Returns total amount and count of expenses for the authenticated user. "
+                    + "Results are cached in Redis for 5 minutes. "
+                    + "The cache is invalidated automatically when an expense is created, updated, or deleted."
+    )
+    @GetMapping("/summary")
+    public ResponseEntity<ExpenseSummaryResponse> getExpenseSummary() {
+        ExpenseSummaryResponse summary = expenseService.getExpenseSummary();
+        return ResponseEntity.ok(summary);
     }
 }
