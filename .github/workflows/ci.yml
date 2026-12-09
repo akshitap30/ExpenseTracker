@@ -70,7 +70,22 @@ jobs:
       - uses: grafana/setup-k6-action@v1
       - name: Measure API latency and cache hit rate
         run: bash perf/run.sh
+      - name: Annotate measured results
+        if: success()
+        run: echo "::notice title=Benchmark::$(jq -c . target/performance.json)"
+      - name: Report test failures
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for path in glob.glob('target/surefire-reports/TEST-*.xml'):
+              for case in E.parse(path).iter('testcase'):
+                  for error in list(case):
+                      if error.tag in ('error', 'failure'):
+                          print('::error title=' + case.get('name') + '::' + error.get('type','') + ' ' + error.get('message','').splitlines()[0][:300])
+          PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: verification
           path: |
