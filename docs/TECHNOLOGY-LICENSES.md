@@ -15,6 +15,16 @@ ExpenseTracker's own code and original README illustrations are licensed under [
 | CI actions | [actions/checkout MIT](https://github.com/actions/checkout/blob/v4/LICENSE), [actions/setup-java MIT](https://github.com/actions/setup-java/blob/v4/LICENSE), [GitHub service terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) |
 | Optional Gemini and mail delivery | [Gemini API terms](https://ai.google.dev/gemini-api/terms), [Mailtrap terms](https://mailtrap.io/terms/) |
 
+## Verification tools
+
+| Component | Upstream license |
+| --- | --- |
+| Testcontainers for Java | [MIT](https://github.com/testcontainers/testcontainers-java/blob/main/LICENSE) |
+| JaCoCo | [EPL-2.0](https://www.jacoco.org/jacoco/trunk/doc/license.html) |
+| Grafana k6 | [AGPL-3.0](https://github.com/grafana/k6/blob/master/LICENSE.md) |
+| Grafana setup-k6 action | [Upstream license](https://github.com/grafana/setup-k6-action/blob/main/LICENSE) |
+| Actions artifact upload and Node setup | [upload-artifact MIT](https://github.com/actions/upload-artifact/blob/main/LICENSE), [setup-node MIT](https://github.com/actions/setup-node/blob/main/LICENSE) |
+
 ## Java dependencies
 
 Spring Boot starters, Spring Security Test, springdoc-openapi and JJWT declare Apache-2.0. The table lists the JARs from the Maven test classpath, including runtime and test dependencies. Links point to their published Maven metadata. License names come from each POM or its parent.

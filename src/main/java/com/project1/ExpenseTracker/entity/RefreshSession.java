@@ -4,11 +4,13 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
+@Table(indexes = @Index(name="refresh_session_expiry", columnList="expires_at"))
 public class RefreshSession {
     @Id
     private String digest;
     @ManyToOne(optional = false)
     private User account;
+    @Column(name="expires_at", nullable=false)
     private Instant expiresAt;
 
     protected RefreshSession() {}

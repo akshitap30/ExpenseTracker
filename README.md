@@ -19,6 +19,12 @@
 
 *Both illustrations use the same fictional purchases.*
 
+## Watch the AI workflow
+
+![Local browser recording of a fictional café receipt being scanned, reviewed and saved, followed by a Gemini monthly review](docs/media/ai-demo.gif)
+
+The recording uses a fictional ₹240 receipt in an isolated local database. Both extraction and monthly insights came from live Gemini requests. The editable draft only becomes a transaction after confirmation.
+
 ## Quick start
 
 Use JDK 21, Node.js 22.12 or later, and PostgreSQL. Start in the repository root. For the local database, create a database named `expense_tracker` and give the configured user access. Redis on port 6379 enables summary caching.
@@ -85,6 +91,28 @@ The React and TypeScript frontend calls a Spring Boot API. Spring Security authe
 | Monthly review API | `GET /api/ai/monthly-summary?month=YYYY-MM` with a bearer token |
 | Backend tests | `.\mvnw.cmd test` on Windows or `./mvnw test` on macOS/Linux |
 | Frontend production build | `npm run build` from the frontend directory |
+
+## Authentication and verification
+
+Access tokens last 15 minutes. Login also issues an opaque refresh token for a seven-day session. The server stores its SHA-256 digest, rotates it on `POST /auth/refresh`, and revokes it on `POST /auth/logout`. Both endpoints take a JSON body with a `refreshToken` field. The frontend performs refresh and logout automatically.
+
+New accounts receive the USER role. ADMIN accounts can read operational metrics under `/actuator/metrics`. A database operator can promote an existing account by setting its `users.role` to `ADMIN` by account ID. Expense access remains owner-scoped for both roles.
+
+Run `./mvnw verify` for the backend tests and the 70% JaCoCo line-coverage gate. With a running Docker engine, set `RUN_POSTGRES_TESTS=true` to include the PostgreSQL 16 Testcontainers query test. GitHub Actions sets this automatically, builds the frontend, and runs [the k6 workload](perf/dashboard.js) against disposable PostgreSQL and Redis services. The workflow publishes coverage, test reports, and per-route latency in its verification artifact.
+
+### Measured results
+
+[GitHub Actions run 48371571650](https://github.com/akshitap30/ExpenseTracker/actions/runs/48371571650) reported **83.73% backend line coverage** (746 of 891 lines). Its PostgreSQL integration test passed, and the frontend production build succeeded.
+
+The k6 workload used one synthetic account with 30 expenses, 4 virtual users, and 120 reads per endpoint on a single GitHub-hosted runner. All 360 requests succeeded.
+
+| Authenticated endpoint | p95 response time |
+| --- | ---: |
+| Dashboard summary | 31.19 ms |
+| Paginated expenses | 31.24 ms |
+| Category filter | 29.40 ms |
+
+Redis recorded **116 hits and 4 misses**, a **96.67% hit rate** for this cold-start, read-only workload. These measurements describe the CI fixture and its small dataset.
 
 ## Licenses and credits
 

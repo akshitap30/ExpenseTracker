@@ -48,6 +48,14 @@ class ApiFlowTest {
         db.update("update users set role='ADMIN' where username=?", "session-user");
         mvc.perform(get("/actuator/metrics").header("Authorization",token)).andExpect(status().isOk());
     }
+    @Test void expiredSessionsCannotRotateAndArePurgedOnLogin() throws Exception {
+        var expired = login("expired-user");
+        db.update("update refresh_session set expires_at=? where account_id=(select id from users where username=?)",
+                java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(60)), "expired-user");
+        session("refresh", expired.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+        login("cleanup-user");
+        assertEquals(0, db.queryForObject("select count(*) from refresh_session where expires_at < current_timestamp", Integer.class));
+    }
     @Test void authenticatedExpenseLifecycle() throws Exception {
         String auth="Bearer "+login("ledger-user").get("token").asText();
         String other="Bearer "+login("other-user").get("token").asText();

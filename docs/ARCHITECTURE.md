@@ -142,7 +142,7 @@ Eviction is **user-scoped** — creating an expense for user A never affects use
 
 ## Micrometer Metrics / Observability
 
-Spring Boot Actuator exposes Micrometer metrics at `/actuator/metrics`.
+Spring Boot Actuator exposes Micrometer metrics at `/actuator/metrics` to authenticated ADMIN accounts. Supply an administrator bearer token for the metric requests below.
 
 | Metric | Description |
 |---|---|

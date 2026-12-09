@@ -31,7 +31,7 @@ flowchart LR
 
 ## Features
 
-- JWT sign in and registration using the backend’s username-based request contract. The bearer token is held in `sessionStorage`, attached centrally, and cleared on a `401` response.
+- JWT sign in and registration using the backend’s username-based request contract. The client attaches a 15-minute bearer token, rotates the refresh token after a 401, and revokes the refresh token at sign-out.
 - Overview with the backend’s cached total/count, current month total derived from returned expenses, recent activity, and category distribution.
 - Transaction creation, editing, deletion, title search, category filtering, date filtering, sorting, and pagination.
 - Receipt upload with image preview and the backend’s PDF/JPG/PNG, 10 MB constraints; attached receipts can be opened or downloaded.
@@ -78,7 +78,7 @@ Never put API keys or backend secrets in frontend variables. `VITE_*` values are
 
 - The backend has no date-range, combined search/filter, server sort, or comparison endpoint. Title/category filters use the available endpoints; date filtering and sorting are applied to the data returned to the current view.
 - Analytics are derived client-side from `GET /expenses`, because no analytics endpoint exists. The backend’s all-expense endpoint is unpaged; very large accounts may benefit from a future aggregate endpoint.
-- Receipt files belong to an expense. There is no standalone receipt list, preview, or scanning endpoint; the receipt page lists expenses that have an attached file and uses the authenticated download endpoint.
+- Receipt files belong to an expense. The receipt page lists attachments. In the new expense form, selecting a PNG or JPEG sends it to the configured vision model. The user reviews the returned fields and confirms before an expense is created.
 - The backend does not expose profile/settings routes, budgets, recurring transactions, or month-over-month statistics. Those are not simulated here.
 - The monthly AI endpoint is available only when the backend AI provider is configured. Its deterministic fallback is labeled and not presented as AI-generated.
 

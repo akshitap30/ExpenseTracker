@@ -7,7 +7,9 @@ import com.project1.ExpenseTracker.dto.UserResponse;
 import com.project1.ExpenseTracker.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.project1.ExpenseTracker.service.SessionService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -20,8 +22,8 @@ public class AuthController {
 
     private final AuthService authService;
 
-    private final com.project1.ExpenseTracker.service.SessionService sessions;
-    public AuthController(AuthService authService, com.project1.ExpenseTracker.service.SessionService sessions) {
+    private final SessionService sessions;
+    public AuthController(AuthService authService, SessionService sessions) {
         this.sessions = sessions;
         this.authService = authService;
     }
@@ -47,7 +49,7 @@ public class AuthController {
         return authService.login(request);
     }
 
-    public record RefreshRequest(@jakarta.validation.constraints.NotBlank String refreshToken) {}
+    public record RefreshRequest(@NotBlank String refreshToken) {}
 
     @PostMapping("/refresh")
     public LoginResponse refresh(@Valid @RequestBody RefreshRequest request) {

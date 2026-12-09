@@ -7,7 +7,7 @@ server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 base=http://127.0.0.1:18080
 for i in {1..90}; do
-  if curl -fsS "$base/actuator/health" >/dev/null 2>&1; then break; fi
+  if curl -fsS "$base/v3/api-docs" >/dev/null 2>&1; then break; fi
   sleep 1
 done
 post() { curl -fsS -H 'Content-Type: application/json' -d "$2" "$base$1"; }

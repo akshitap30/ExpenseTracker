@@ -6,7 +6,8 @@ import com.project1.ExpenseTracker.dto.RegisterRequest;
 import com.project1.ExpenseTracker.dto.UserResponse;
 import com.project1.ExpenseTracker.entity.User;
 import com.project1.ExpenseTracker.repository.UserRepository;
-import com.project1.ExpenseTracker.security.JwtService;
+import java.time.Duration;
+import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -127,6 +128,6 @@ public class AuthService {
         );
 
         User user = userRepository.findByUsername(request.getUsername()).orElseThrow();
-        return sessions.issue(user, java.time.Instant.now().plus(java.time.Duration.ofDays(7)));
+        return sessions.issue(user, Instant.now().plus(Duration.ofDays(7)));
     }
 }

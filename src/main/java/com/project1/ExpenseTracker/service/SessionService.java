@@ -27,7 +27,9 @@ public class SessionService {
                     .digest(raw.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
+    @Transactional
     public LoginResponse issue(User user, Instant expiry) {
+        sessions.purgeExpired(Instant.now());
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
